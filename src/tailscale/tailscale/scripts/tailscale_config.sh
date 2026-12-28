@@ -82,7 +82,7 @@ tailscale_start(){
 		sleep 4s #wait for tailscaled to receive reply
 		check_login_status
 		if [ "$tailscale_auto_update" == "1" ];then
-			/jffs/softcenter/bin/tailscale set --auto_update
+			/jffs/softcenter/bin/tailscale set --auto-update
 			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Auto update is enabled"'`
 			echo_date "${msg}"
 		fi
