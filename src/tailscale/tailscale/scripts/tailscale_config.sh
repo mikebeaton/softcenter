@@ -81,9 +81,9 @@ tailscale_start(){
 		echo_date "${msg}"
 		sleep 4s #wait for tailscaled to receive reply
 		check_login_status
-		if [ "$tailscale_auto_update" == "1" ];then
-			/jffs/softcenter/bin/tailscale set --auto_update
-			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Auto update is enabled"'`
+		# Softcenter supplies the compact build. New devices may default to auto-updates.
+		if ! /jffs/softcenter/bin/tailscale set --auto-update=false 2>&1; then
+			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Failed to disable Tailscale auto-updates"'`
 			echo_date "${msg}"
 		fi
 #		if [ "$tailscale_ipv4_enable" == "0" ];then
