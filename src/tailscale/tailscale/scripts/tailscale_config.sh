@@ -41,6 +41,7 @@ get_lang(){
 alias echo_date='echo [$(date -R +${date_format}\ %X)]:'
 tailscale_start(){
 	local subnet subnet1 subnet2 subnet3 args msg
+	local up_pid up_done=0
 	if [ "$tailscale_enable" == "1" ];then
 		msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Start"'`
 		echo_date "${msg} tailscaled"
@@ -76,11 +77,20 @@ tailscale_start(){
 #		fi
 		msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Start tailscale network connection"'`
 		echo_date "${msg}"
-		/jffs/softcenter/bin/tailscale up --accept-dns=false ${args} &
+		/jffs/softcenter/bin/tailscale up --accept-dns=false ${args} 2>&1 &
+		up_pid=$!
 		msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Detect tailscale login status"'`
 		echo_date "${msg}"
 		sleep 4s #wait for tailscaled to receive reply
-		check_login_status
+		# up can still be waiting for browser authentication.
+		if ! kill -0 "$up_pid" 2>/dev/null; then
+			wait "$up_pid" || {
+				echo_date "tailscale up failed (exit $?)"
+				return 1
+			}
+			up_done=1
+		fi
+		check_login_status "$up_done"
 		if [ "$tailscale_auto_update" == "1" ];then
 			/jffs/softcenter/bin/tailscale set --auto_update
 			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Auto update is enabled"'`
@@ -94,8 +104,10 @@ tailscale_start(){
 		echo "interface=tailscale*" > /etc/dnsmasq.user/ts.conf
 		echo "no-dhcp-interface=tailscale*" >> /etc/dnsmasq.user/ts.conf
 		service restart_dnsmasq 2>&1
-		msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Tailscale startup completed"'`
-		echo_date "${msg}"
+		if [ "$up_done" = "1" ]; then
+			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Tailscale startup completed"'`
+			echo_date "${msg}"
+		fi
 		/jffs/softcenter/scripts/tailscale_redirect.sh &
 	fi
 }
@@ -133,7 +145,7 @@ check_login_status(){
 		fi
 		msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Open web site"' | sed 's/router/'"${authurl}"'/g'`
 		echo_date "${msg}"
-	else
+	elif [ "$status" = "Running" ] && [ "$1" = "1" ]; then
 		msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Tailscale has joined the network"'`
 		echo_date "${msg}"
 	fi
