@@ -82,11 +82,12 @@ tailscale_start(){
 		sleep 4s #wait for tailscaled to receive reply
 		check_login_status
 		if [ "$tailscale_auto_update" == "1" ];then
-			/jffs/softcenter/bin/tailscale set --auto-update
-			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Auto update is enabled"'`
-			echo_date "${msg}"
+			if /jffs/softcenter/bin/tailscale set --auto-update 2>&1; then
+				msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Auto update is enabled"'`
+				echo_date "${msg}"
+			fi
 		elif [ "$tailscale_auto_update" == "0" ];then
-			/jffs/softcenter/bin/tailscale set --auto-update=false
+			/jffs/softcenter/bin/tailscale set --auto-update=false 2>&1
 		fi
 #		if [ "$tailscale_ipv4_enable" == "0" ];then
 #		elif [ "$tailscale_ipv6_enable" == "0" ];then
