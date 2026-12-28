@@ -85,6 +85,8 @@ tailscale_start(){
 			/jffs/softcenter/bin/tailscale set --auto-update
 			msg=`echo ${JSON_LANG} | /jffs/softcenter/bin/jq -r '."Auto update is enabled"'`
 			echo_date "${msg}"
+		elif [ "$tailscale_auto_update" == "0" ];then
+			/jffs/softcenter/bin/tailscale set --auto-update=false
 		fi
 #		if [ "$tailscale_ipv4_enable" == "0" ];then
 #		elif [ "$tailscale_ipv6_enable" == "0" ];then
